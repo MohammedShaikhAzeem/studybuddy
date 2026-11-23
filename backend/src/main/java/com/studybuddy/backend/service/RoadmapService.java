@@ -9,6 +9,7 @@ import com.studybuddy.backend.repository.UltimateGoalRepository;
 import com.studybuddy.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,5 +99,42 @@ public class RoadmapService {
         }
 
         return stepRepository.saveAll(steps).stream().map(this::toResponse).toList();
+    }
+    
+    @Transactional
+    public RoadmapStepResponse updateStatus(String phoneNumber, Long stepId, String status) {
+        User user = userRepository.findByPhoneNumber(phoneNumber)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        RoadmapStep step = stepRepository.findById(stepId)
+                .orElseThrow(() -> new RuntimeException("Step not found"));
+
+        if (!step.getGoal().getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("This step does not belong to you");
+        }
+
+        RoadmapStep.Status newStatus;
+        try {
+            newStatus = RoadmapStep.Status.valueOf(status.toUpperCase());
+        } catch (Exception e) {
+            throw new RuntimeException("Status must be NOT_STARTED, IN_PROGRESS or COMPLETED");
+        }
+
+        step.setStatus(newStatus);
+        stepRepository.save(step);
+
+        // when a step is completed, the next one becomes the current step
+        if (newStatus == RoadmapStep.Status.COMPLETED) {
+            stepRepository.findByGoalOrderByStepOrderAsc(step.getGoal()).stream()
+                    .filter(s -> s.getStepOrder() == step.getStepOrder() + 1)
+                    .filter(s -> s.getStatus() == RoadmapStep.Status.NOT_STARTED)
+                    .findFirst()
+                    .ifPresent(next -> {
+                        next.setStatus(RoadmapStep.Status.IN_PROGRESS);
+                        stepRepository.save(next);
+                    });
+        }
+
+        return toResponse(step);
     }
 }
