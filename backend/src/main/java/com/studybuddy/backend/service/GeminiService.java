@@ -39,16 +39,22 @@ public class GeminiService {
         return factory;
     }
 
+    public static Map<String, Object> turn(String role, String text) {
+        return Map.of("role", role, "parts", List.of(Map.of("text", text)));
+    }
+
     public String generate(String systemPrompt, String userMessage) {
+        return generateFromContents(systemPrompt, List.of(turn("user", userMessage)));
+    }
+
+    public String generateFromContents(String systemPrompt, List<Map<String, Object>> contents) {
         Map<String, Object> body = new HashMap<>();
 
         if (systemPrompt != null && !systemPrompt.isBlank()) {
             body.put("systemInstruction",
                     Map.of("parts", List.of(Map.of("text", systemPrompt))));
         }
-        body.put("contents", List.of(
-                Map.of("role", "user",
-                        "parts", List.of(Map.of("text", userMessage)))));
+        body.put("contents", contents);
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {

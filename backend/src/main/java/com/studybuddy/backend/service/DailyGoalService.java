@@ -8,6 +8,7 @@ import com.studybuddy.backend.repository.DailyGoalRepository;
 import com.studybuddy.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.studybuddy.backend.entity.Streak;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,6 +22,9 @@ public class DailyGoalService {
 
     @Autowired
     private UserRepository userRepository;
+    
+    @Autowired
+    private StreakService streakService;
 
     private User getUser(String phoneNumber) {
         return userRepository.findByPhoneNumber(phoneNumber)
@@ -67,6 +71,15 @@ public class DailyGoalService {
             goal.setCompletedAt(LocalDateTime.now());
             dailyGoalRepository.save(goal);
         }
+
+        // if every goal for today is done, the student earns today's streak
+        User user = getUser(phoneNumber);
+        List<DailyGoal> todays = dailyGoalRepository
+                .findByUserAndGoalDateOrderByIdAsc(user, LocalDate.now());
+        if (!todays.isEmpty() && todays.stream().allMatch(DailyGoal::isCompleted)) {
+            streakService.markToday(user, Streak.Reason.GOALS_COMPLETED);
+        }
+
         return toResponse(goal);
     }
 
