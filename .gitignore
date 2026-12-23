@@ -26,3 +26,5 @@ replay_pid*
 
 
 backend/src/main/resources/application.properties
+
+backend/uploads/
