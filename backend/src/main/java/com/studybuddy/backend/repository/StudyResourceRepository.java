@@ -19,4 +19,6 @@ public interface StudyResourceRepository extends JpaRepository<StudyResource, Lo
          + "or lower(r.subject) like lower(concat('%', :q, '%'))) "
          + "order by r.uploadedAt desc")
     List<StudyResource> search(@Param("user") User user, @Param("q") String q);
+    
+    long countByUser(User user);
 }

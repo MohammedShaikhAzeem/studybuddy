@@ -11,4 +11,6 @@ import java.util.List;
 public interface ChatSessionRepository extends JpaRepository<ChatSession, Long> {
 
     List<ChatSession> findByUserOrderByLastMessageAtDesc(User user);
+    
+    long countByUser(User user);
 }
